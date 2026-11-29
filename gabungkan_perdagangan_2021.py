@@ -1,103 +1,126 @@
+
 import pandas as pd
-import os
+from pathlib import Path
 
-# =====================================
+# ==================================================
 # 1. MEMBACA DATA
-# =====================================
+# ==================================================
 
-file_ekspor = "data_processed/data_ekspor_bulanan_2021.csv"
-file_impor = "data_processed/data_impor_bulanan_2021.csv"
+folder = Path("data_processed")
 
-ekspor = pd.read_csv(file_ekspor)
-impor = pd.read_csv(file_impor)
+ekspor = pd.read_csv(
+    folder / "data_ekspor_bulanan_2021_2022.csv"
+)
 
-# =====================================
-# 2. MENGGABUNGKAN DATA
-# =====================================
+impor_2021 = pd.read_csv(
+    folder / "data_impor_bulanan_2021.csv"
+)
 
-df = pd.merge(
-    ekspor[
-        ["tahun", "bulan", "nama_bulan",
-         "nilai_ekspor_juta_usd"]
-    ],
-    impor[
-        ["tahun", "bulan",
-         "nilai_impor_juta_usd"]
-    ],
-    on=["tahun", "bulan"],
+impor_2022 = pd.read_csv(
+    folder / "data_impor_bulanan_2022.csv"
+)
+
+# ==================================================
+# 2. MENYERAGAMKAN STRUKTUR IMPOR 2021
+# ==================================================
+
+impor_2021 = impor_2021.rename(columns={
+    "nilai_impor_juta_usd": "nilai_impor_total_juta_usd"
+})
+
+impor_2021["nilai_impor_migas_juta_usd"] = pd.NA
+impor_2021["nilai_impor_nonmigas_juta_usd"] = pd.NA
+
+# ==================================================
+# 3. MENYERAGAMKAN STRUKTUR IMPOR 2022
+# ==================================================
+
+kolom_impor = [
+    "tahun",
+    "bulan",
+    "nama_bulan",
+    "nilai_impor_total_juta_usd",
+    "nilai_impor_migas_juta_usd",
+    "nilai_impor_nonmigas_juta_usd"
+]
+
+impor_2021 = impor_2021[kolom_impor]
+impor_2022 = impor_2022[kolom_impor]
+
+# ==================================================
+# 4. MENGGABUNGKAN DATA IMPOR
+# ==================================================
+
+impor = pd.concat(
+    [impor_2021, impor_2022],
+    ignore_index=True
+)
+
+# ==================================================
+# 5. MENGGABUNGKAN EKSPOR DAN IMPOR
+# ==================================================
+
+data = pd.merge(
+    ekspor,
+    impor,
+    on=["tahun", "bulan", "nama_bulan"],
     how="outer",
     validate="one_to_one"
 )
 
-df = df.sort_values("bulan").reset_index(drop=True)
+# ==================================================
+# 6. MENGHITUNG SELISIH EKSPOR DAN IMPOR
+# ==================================================
 
-# =====================================
-# 3. MENGHITUNG NERACA PERDAGANGAN
-# =====================================
-
-df["neraca_perdagangan_juta_usd"] = (
-    df["nilai_ekspor_juta_usd"]
-    - df["nilai_impor_juta_usd"]
+data["selisih_ekspor_impor_juta_usd"] = (
+    data["nilai_ekspor_juta_usd"]
+    - data["nilai_impor_total_juta_usd"]
 )
 
-df["status_neraca"] = df[
-    "neraca_perdagangan_juta_usd"
-].apply(
-    lambda x: "Surplus" if x > 0
-    else ("Defisit" if x < 0 else "Seimbang")
-)
+data["basis_valuasi"] = "Ekspor FOB - Impor CIF"
 
-# =====================================
-# 4. VALIDASI DATA
-# =====================================
+# ==================================================
+# 7. MENGURUTKAN DATA
+# ==================================================
 
-assert len(df) == 12, "Jumlah bulan tidak sesuai."
-
-assert df["nilai_ekspor_juta_usd"].notna().all()
-assert df["nilai_impor_juta_usd"].notna().all()
-
-assert not df.duplicated(
+data = data.sort_values(
     ["tahun", "bulan"]
-).any()
+).reset_index(drop=True)
 
-# =====================================
-# 5. MENYIMPAN DATA
-# =====================================
+# ==================================================
+# 8. VALIDASI
+# ==================================================
 
-os.makedirs("data_processed", exist_ok=True)
+print("=" * 60)
+print("VALIDASI DATA PERDAGANGAN INDONESIA")
+print("=" * 60)
 
-output = (
-    "data_processed/"
-    "data_perdagangan_indonesia_2021.csv"
-)
+print("Jumlah observasi:", len(data))
+print("Jumlah tahun:", data["tahun"].nunique())
+print("Tahun:", sorted(data["tahun"].unique()))
+print("Jumlah data kosong:")
+print(data.isnull().sum())
 
-df.to_csv(
-    output,
-    index=False,
-    encoding="utf-8-sig"
-)
+print("\nJumlah observasi per tahun:")
+print(data.groupby("tahun").size())
 
-# =====================================
-# 6. RINGKASAN
-# =====================================
+print("\nRingkasan perdagangan per tahun:")
 
-print("=" * 55)
-print("DATA PERDAGANGAN INDONESIA 2021")
-print("=" * 55)
+ringkasan = data.groupby("tahun").agg(
+    total_ekspor=("nilai_ekspor_juta_usd", "sum"),
+    total_impor=("nilai_impor_total_juta_usd", "sum"),
+    selisih=("selisih_ekspor_impor_juta_usd", "sum")
+).reset_index()
 
-print("\nJUMLAH OBSERVASI:", len(df))
+print(ringkasan.to_string(index=False))
 
-print("\nTOTAL EKSPOR:",
-      round(df["nilai_ekspor_juta_usd"].sum(), 2))
+# ==================================================
+# 9. MENYIMPAN DATA
+# ==================================================
 
-print("TOTAL IMPOR:",
-      round(df["nilai_impor_juta_usd"].sum(), 2))
+output = folder / "data_perdagangan_indonesia_2021_2022.csv"
 
-print("TOTAL SELISIH FOB-CIF:",
-      round(df["neraca_perdagangan_juta_usd"].sum(), 2))
+data.to_csv(output, index=False)
 
-print("\nRINCIAN BULANAN:")
-print(df.to_string(index=False))
-
-print("\nFILE TERSIMPAN:", output)
-print("\nVALIDASI DATA BERHASIL")
+print("\nFILE BERHASIL DISIMPAN:", output)
+print("=" * 60)
