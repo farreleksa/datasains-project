@@ -95,6 +95,7 @@ dashboard/app.py, charts.py      Dashboard Streamlit (6 modul)
 tests/                           Uji integritas data & logika analisis (pytest)
 .github/workflows/ci.yml         Pipeline CI GitHub Actions
 .harness/pipeline.yaml           Pipeline CI Harness
+docs/design.md                   Token tema (warna, tipografi, komponen) yang dipakai dashboard
 *.py di root                     Skrip pengumpulan & pembersihan data (tahap sebelumnya)
 ```
 

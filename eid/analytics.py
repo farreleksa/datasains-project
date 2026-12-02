@@ -221,3 +221,58 @@ def ringkasan_status() -> dict[str, str]:
     df["skor"] = df.status.map(STATUS_URUT)
     worst = df.sort_values("skor", ascending=False).groupby("modul").first()
     return worst["status"].to_dict()
+
+
+# ------------------------------------------------------------------ Judul berbasis data
+def _streak_surplus(neraca: pd.Series) -> int:
+    n = 0
+    for v in neraca[::-1]:
+        if v <= 0:
+            break
+        n += 1
+    return n
+
+
+def judul() -> dict[str, str]:
+    """Satu kalimat temuan utama per modul, disusun dari angka di database."""
+    k = kpi()
+    pdb = data.pdb_nasional()
+    tgt = k["inflasi"]["target"]
+    lo, hi = tgt[0] - tgt[1], tgt[0] + tgt[1]
+    v = k["inflasi"]["nilai"]
+    posisi = "di dalam" if lo <= v <= hi else ("di atas" if v > hi else "di bawah")
+
+    sek = sektor_terkini()
+    n5 = int((sek.nilai >= 5).sum())
+
+    tn = data.tpt().query("is_nasional == 1")
+    terendah = k["tpt"]["nilai"] <= tn.nilai_tpt.min()
+
+    dag = data.perdagangan()
+    streak = _streak_surplus(dag.neraca_juta_usd.to_numpy())
+
+    al = peringatan_df()
+    n_sinyal = int((al.status != "Normal").sum())
+
+    romawi = {1: "I", 2: "II", 3: "III", 4: "IV"}
+    p = pdb.iloc[-1]
+    per_pdb = f"TW {romawi[int(p.triwulan)]} {int(p.tahun)}"
+    d = k["tpt"]["delta"]
+    arah = f"turun {fn(abs(d))} pp" if d < 0 else f"naik {fn(d)} pp"
+    if streak == len(dag):
+        dagang = (f"Neraca perdagangan surplus di seluruh {streak} bulan sejak Januari 2021; "
+                  f"total {k['neraca']['periode'][-4:]} {fn(k['neraca']['nilai'], 1)} miliar USD.")
+    else:
+        dagang = (f"Neraca perdagangan surplus {streak} bulan berturut-turut; "
+                  f"total {k['neraca']['periode'][-4:]} {fn(k['neraca']['nilai'], 1)} miliar USD.")
+    return {
+        "ringkasan": f"Ekonomi tumbuh {fn(k['pdb']['nilai'])}% pada {per_pdb}, "
+                     f"inflasi {fn(v)}% {posisi} sasaran BI.",
+        "pdb": f"PDB tumbuh {fn(k['pdb']['nilai'])}% (y-on-y) pada {per_pdb}; "
+               f"{n5} dari {len(sek)} sektor tumbuh 5% atau lebih.",
+        "inflasi": f"Inflasi {fn(v)}% pada {k['inflasi']['periode']}, {posisi} rentang sasaran {fn(lo, 1)} sampai {fn(hi, 1)}%.",
+        "tpt": f"Pengangguran terbuka {fn(k['tpt']['nilai'])}% pada {k['tpt']['periode']}"
+               + (", terendah sejak 2021." if terendah else f", {arah} dari tahun lalu."),
+        "dagang": dagang,
+        "intel": f"{n_sinyal} dari {len(al)} indikator yang dipantau memberi sinyal perlu perhatian.",
+    }

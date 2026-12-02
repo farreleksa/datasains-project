@@ -5,7 +5,7 @@ python-dotenv
 openpyxl
 matplotlib
 plotly>=5.20
-streamlit>=1.40
+streamlit>=1.50
 scikit-learn
 pdfplumber
 beautifulsoup4
