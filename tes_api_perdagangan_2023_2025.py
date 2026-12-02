@@ -8,38 +8,28 @@ if not API_KEY:
 
 URL = "https://webapi.bps.go.id/v1/api/dataexim/"
 
-for tahun in [2023, 2024, 2025]:
-    print("\n" + "=" * 50)
-    print("TES DATA EKSPOR HS 01 TAHUN", tahun)
+params = {
+    "sumber": 1,
+    "periode": 1,
+    "kodehs": "01;02",
+    "jenishs": 1,
+    "tahun": 2023,
+    "key": API_KEY
+}
 
-    params = {
-        "sumber": 1,
-        "periode": 1,
-        "kodehs": "01",
-        "jenishs": 1,
-        "tahun": tahun,
-        "key": API_KEY
-    }
+try:
+    response = requests.get(URL, params=params, timeout=60)
 
-    try:
-        response = requests.get(
-            URL,
-            params=params,
-            timeout=60
-        )
+    print("HTTP STATUS:", response.status_code)
+    print("URL PARAMETER:", response.url.split("?")[0])
+    print("PESAN API:")
+    print(response.text[:1500])
 
-        print("HTTP STATUS:", response.status_code)
-
-        response.raise_for_status()
+    if response.status_code == 200:
         hasil = response.json()
-
-        print("STATUS API:", hasil.get("status"))
+        print("STATUS:", hasil.get("status"))
         print("KETERSEDIAAN:", hasil.get("data-availability"))
         print("JUMLAH RECORD:", len(hasil.get("data", [])))
 
-        if hasil.get("data"):
-            print("CONTOH DATA:")
-            print(hasil["data"][0])
-
-    except Exception as e:
-        print("ERROR:", e)
+except requests.RequestException as e:
+    print("ERROR:", str(e))
