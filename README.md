@@ -91,6 +91,8 @@ data/economic_intelligence.db    Database SQLite terintegrasi (hasil build)
 scripts/build_database.py        Membangun database dari data_processed + data mentah inflasi
 eid/data.py                      Lapisan akses data (query SQLite)
 eid/analytics.py                 KPI, tren, dan peringatan dini berbasis aturan
+eid/sentimen.py                  Model AI sentimen (muat model, prediksi, metrik)
+models/                          Model terlatih + metrik evaluasi
 dashboard/app.py, charts.py      Dashboard Streamlit (6 modul)
 tests/                           Uji integritas data & logika analisis (pytest)
 .github/workflows/ci.yml         Pipeline CI GitHub Actions
@@ -124,6 +126,25 @@ streamlit run dashboard/app.py         # membuka dashboard di http://localhost:8
 
 Publikasi: hubungkan repo ke [Streamlit Community Cloud](https://share.streamlit.io) dengan *main file* `dashboard/app.py`.
 
+### 10a. FITUR AI: ANALISIS SENTIMEN BERITA
+
+| Aspek | Keterangan |
+|---|---|
+| Tugas | Klasifikasi nada judul berita ekonomi: Positif, Netral, Negatif |
+| Model | TF-IDF (n-gram kata 1-2 + karakter 3-5) + Linear SVM terkalibrasi (scikit-learn) |
+| Data latih (dataset berlabel) | SmSA, IndoNLU (Wilie dkk., 2020), Apache-2.0: 12.260 kalimat latih+validasi, 500 kalimat uji |
+| Evaluasi | lihat `models/metrik_sentimen.json` (akurasi uji 79,6%, F1 makro 0,747) |
+| Data berita | Judul Google News RSS (gratis, tanpa API key), 6 topik ekonomi |
+| Keterbatasan | SmSA didominasi ulasan; akurasi pada berita ekonomi wajib divalidasi dengan label manual |
+
+```bash
+python scripts/latih_model_sentimen.py          # melatih ulang model (opsional, model sudah tersedia)
+python scripts/ambil_berita.py                  # mengambil & melabeli judul berita 30 hari terakhir
+python scripts/build_database.py                # memasukkan hasilnya ke database
+python scripts/evaluasi_domain.py --buat-sampel 100   # templat label manual untuk validasi
+python scripts/evaluasi_domain.py               # menghitung akurasi pada berita ekonomi
+```
+
 ### 11. MODUL DASHBOARD
 
 1. **Ringkasan Eksekutif** – KPI utama, sinyal prioritas, tren ringkas.
@@ -131,11 +152,13 @@ Publikasi: hubungkan repo ke [Streamlit Community Cloud](https://share.streamlit
 3. **Stabilitas Harga** – inflasi y-on-y vs sasaran BI, m-to-m, sebaran antarkota.
 4. **Ketenagakerjaan** – TPT nasional (Feb/Agu), TPT dan perubahannya per provinsi.
 5. **Perdagangan Internasional** – ekspor, impor, neraca, pertumbuhan y-on-y, rekap tahunan.
-6. **Economic Intelligence** – peringatan dini berbasis aturan (fakta + aturan + status), arah tren, interpretasi yang dipisahkan dari fakta, sumber data.
+6. **Sentimen Berita (AI)** – uji model langsung, metrik & confusion matrix, nada berita per topik dan per minggu.
+7. **Economic Intelligence** – peringatan dini berbasis aturan (fakta + aturan + status), arah tren, interpretasi yang dipisahkan dari fakta, sumber data.
 
 ### 12. STATUS & KETERBATASAN
 
 Selesai: integrasi data statistik resmi BPS (kategori A), database SQLite, dashboard 6 modul, pengujian, pipeline CI.
 
-Belum dikerjakan (wajib menurut INSTRUKSI_HARNESS.md): nilai tukar & BI-Rate, dataset berlabel (kategori B),
-teks berita & analisis sentimen (kategori C), ekstraksi dokumen PDF (kategori D).
+Fitur AI: model sentimen (kategori B: dataset berlabel SmSA; kategori C: judul berita via RSS).
+
+Belum dikerjakan (wajib menurut INSTRUKSI_HARNESS.md): nilai tukar & BI-Rate, ekstraksi dokumen PDF (kategori D).

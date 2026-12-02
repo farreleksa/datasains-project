@@ -208,6 +208,16 @@ def peringatan() -> list[Peringatan]:
         f"Total impor 3 bulan terakhir {fn(i3 / 1000, 1)} miliar USD vs {fn(i3p / 1000, 1)} miliar USD periode sama tahun lalu.",
         "Perhatian jika impor turun > 5% (impor bahan baku/modal yang melemah dapat mendahului perlambatan produksi)."))
 
+    # 5. Sentimen berita (model AI), hanya jika data berita sudah diambil
+    b = data.berita()
+    if len(b) >= 30:
+        neg = (b.label == "Negatif").mean() * 100
+        out.append(Peringatan(
+            "Sentimen Berita", "Judul berita bernada negatif", "Waspada" if neg > 55 else ("Perhatian" if neg > 40 else "Normal"),
+            f"{fn(neg, 0)}%",
+            f"{int((b.label == 'Negatif').sum())} dari {len(b)} judul berita ekonomi diklasifikasikan Negatif oleh model AI.",
+            "Perhatian jika > 40% judul negatif; Waspada jika > 55%. Label berasal dari prediksi model, bukan anotasi manusia."))
+
     return sorted(out, key=lambda p: -STATUS_URUT[p.status])
 
 

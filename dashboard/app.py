@@ -27,6 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from eid import analytics as an  # noqa: E402
 from eid import data  # noqa: E402
+from eid import sentimen as sm  # noqa: E402
+import subprocess  # noqa: E402
 from charts import (AQUA, BAND, BLUE, DIVERGING, GRID, INK, INK2, NEG, ORANGE, POS,  # noqa: E402
                     ICONS, STATUS_ICON, end_label, style)
 
@@ -167,7 +169,7 @@ def load():
         inf=data.inflasi_nasional(), tpt=data.tpt(), dag=an.perdagangan_yoy(),
         dag_thn=data.perdagangan_tahunan(), kpi=an.kpi(), alerts=an.peringatan_df(),
         status=an.ringkasan_status(), sumber=data.sumber_data(), val=data.validasi_inflasi(),
-        judul=an.judul(),
+        judul=an.judul(), berita=data.berita(),
     )
 
 
@@ -272,7 +274,7 @@ with st.sidebar:
     st.markdown('<div class="nav-label">MODUL</div>', unsafe_allow_html=True)
     halaman = st.radio("Modul", [
         "Ringkasan Eksekutif", "Pertumbuhan Ekonomi", "Stabilitas Harga",
-        "Ketenagakerjaan", "Perdagangan Internasional", "Economic Intelligence",
+        "Ketenagakerjaan", "Perdagangan Internasional", "Sentimen Berita (AI)", "Economic Intelligence",
     ], label_visibility="collapsed")
     st.markdown("---")
     rentang = st.slider("Rentang tahun", 2021, 2025, (2021, 2025))
@@ -672,6 +674,156 @@ elif halaman == "Perdagangan Internasional":
     table(dg[["tanggal", "ekspor_juta_usd", "impor_juta_usd", "neraca_juta_usd", "sumber"]]
           .assign(tanggal=lambda d: d.tanggal.dt.strftime("%Y-%m")))
 
+# ================================================================== 7. SENTIMEN BERITA (AI)
+elif halaman == "Sentimen Berita (AI)":
+    WARNA = {"Positif": POS, "Netral": "#9aa3ad", "Negatif": NEG}
+    B = D["berita"]
+    if len(B):
+        neg = (B.label == "Negatif").mean() * 100
+        judul_hal = (f"{fn(neg, 0)}% dari {len(B)} judul berita ekonomi terbaru bernada negatif "
+                     f"menurut model AI.")
+    else:
+        judul_hal = "Model AI membaca nada judul berita ekonomi berbahasa Indonesia."
+    head("Sentimen Berita · AI", judul_hal,
+         "Model machine learning (scikit-learn) dilatih dengan 12.260 kalimat berlabel dari dataset SmSA IndoNLU.")
+
+    model_ok, model_err = sm.tersedia(), None
+    if model_ok:
+        try:
+            sm.muat()
+        except Exception as exc:  # versi scikit-learn berbeda dengan saat model disimpan
+            model_ok, model_err = False, f"{type(exc).__name__}: {exc}"
+    if not model_ok:
+        st.error("Model AI belum siap" + (f" ({model_err})." if model_err else ": file models/sentimen.joblib belum ada."))
+        st.markdown("Model bisa dilatih ulang dari sini (butuh internet untuk mengunduh dataset, sekitar 10 sampai 30 detik).")
+        if st.button("Latih ulang model sekarang", type="primary"):
+            with st.spinner("Melatih model sentimen..."):
+                res = subprocess.run([sys.executable, str(ROOT / "scripts" / "latih_model_sentimen.py")],
+                                     capture_output=True, text=True, cwd=ROOT)
+            if res.returncode == 0:
+                st.success(res.stdout.strip().splitlines()[-1])
+                sm._cache.clear()
+                st.rerun()
+            else:
+                st.error("Pelatihan gagal. Pesan terakhir: " + (res.stderr.strip().splitlines() or ["(kosong)"])[-1])
+        st.stop()
+
+    # ---- 1. coba model
+    a, b = st.columns([1.1, 1], gap="large")
+    with a:
+        section("Coba model AI", "Tulis satu judul atau kalimat berita, lalu jalankan analisis.")
+        with st.form("uji_sentimen", border=False):
+            teks = st.text_area("Teks berita", placeholder="Contoh: tulis judul berita ekonomi yang ingin dianalisis",
+                                height=110, max_chars=400)
+            kirim = st.form_submit_button("Analisis sentimen", type="primary")
+        if kirim:
+            if not teks.strip():
+                st.warning("Teks masih kosong. Tulis minimal satu kalimat.")
+            else:
+                st.session_state["hasil_uji"] = (teks.strip(), sm.prediksi([teks])[0])
+        if "hasil_uji" in st.session_state:
+            t_, h = st.session_state["hasil_uji"]
+            status = {"Positif": "Normal", "Netral": "Perhatian", "Negatif": "Kritis"}[h["label"]]
+            st.markdown(f'<div class="card"><div class="kpi-label">Hasil untuk: “{t_[:120]}”</div>'
+                        f'<div class="kpi-value">{h["label"]}</div>'
+                        f'<div class="kpi-sub">Keyakinan model {fn(h["keyakinan"] * 100, 0)}%</div></div>',
+                        unsafe_allow_html=True)
+            fig = go.Figure(go.Bar(y=sm.URUTAN[::-1], x=[h[k] * 100 for k in sm.URUTAN[::-1]], orientation="h",
+                                   marker_color=[WARNA[k] for k in sm.URUTAN[::-1]],
+                                   text=[f"{fn(h[k] * 100, 0)}%" for k in sm.URUTAN[::-1]], textposition="outside",
+                                   hovertemplate="%{y}: %{x:.1f}%<extra></extra>"))
+            style(fig, height=170, legend=False, hover="closest")
+            fig.update_xaxes(range=[0, 115], showticklabels=False)
+            fig.update_yaxes(gridcolor="rgba(0,0,0,0)", tickfont=dict(color=INK, size=12))
+            st.plotly_chart(fig, width="stretch", config=CFG)
+    with b:
+        M = sm.metrik()
+        section("Seberapa akurat modelnya?", "Diuji pada 500 kalimat SmSA yang tidak dipakai saat pelatihan.")
+        cc = st.columns(2)
+        cc[0].markdown(kpi_card("Akurasi uji", fn(M["akurasi"] * 100, 1), "%", None, "", None, "500 kalimat"),
+                       unsafe_allow_html=True)
+        cc[1].markdown(kpi_card("F1 makro", fn(M["f1_makro"], 3), "", None, "", None, "rata-rata 3 kelas"),
+                       unsafe_allow_html=True)
+        cmv = np.array(M["confusion_matrix"]["nilai"])
+        lab = M["confusion_matrix"]["label"]
+        fig = go.Figure(go.Heatmap(z=cmv, x=lab, y=lab,
+                                   colorscale=[[0, "#eef4fb"], [1, "#1757ac"]], showscale=False, xgap=3, ygap=3,
+                                   text=cmv, texttemplate="%{text}", textfont=dict(size=14),
+                                   hovertemplate="%{y} → %{x}: %{z} kalimat<extra></extra>"))
+        style(fig, height=250, legend=False, hover="closest")
+        fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)", zeroline=False, tickfont=dict(color=INK))
+        fig.update_xaxes(side="top", tickfont=dict(color=INK), title=dict(text="Prediksi model", font=dict(size=12, color=INK2)))
+        fig.update_yaxes(title=dict(text="Label asli", font=dict(size=12, color=INK2)))
+        st.plotly_chart(fig, width="stretch", config=CFG)
+        pk = pd.DataFrame(M["per_kelas"]).T.rename(columns={"precision": "Presisi", "recall": "Recall", "f1-score": "F1"})
+        st.dataframe(pk.round(3), width="stretch")
+
+    MD = sm.metrik_domain()
+    if MD:
+        st.markdown(f'<div class="spot"><div class="spot-title">Validasi pada berita ekonomi</div>'
+                    f'<div class="spot-val">Akurasi {fn(MD["akurasi"] * 100, 1)}% · F1 {fn(MD["f1_makro"], 3)} · '
+                    f'{MD["jumlah"]} judul berlabel manual</div></div>', unsafe_allow_html=True)
+    else:
+        st.warning("Akurasi di atas diukur pada data SmSA (sebagian besar ulasan), bukan berita ekonomi. "
+                   "Sebelum menarik kesimpulan, validasi dengan label manual: "
+                   "`python scripts/evaluasi_domain.py --buat-sampel 100`, isi kolom label, lalu "
+                   "`python scripts/evaluasi_domain.py`.")
+
+    # ---- 2. berita
+    st.write("")
+    if B.empty:
+        section("Nada pemberitaan ekonomi", "")
+        kosong("Belum ada data berita. Jalankan dari folder utama repo (butuh internet): "
+               "python scripts/ambil_berita.py, lalu python scripts/build_database.py, lalu muat ulang halaman ini.")
+    else:
+        ambil = str(B.diambil_pada.iloc[0])[:10]
+        section("Bagaimana nada pemberitaan per topik?",
+                f"{len(B)} judul unik dari Google News, diambil {ambil}. Label adalah prediksi model.")
+        ct = pd.crosstab(B.topik, B.label, normalize="index").reindex(columns=sm.URUTAN, fill_value=0) * 100
+        ct = ct.sort_values("Negatif")
+        fig = go.Figure()
+        for k in sm.URUTAN:
+            fig.add_trace(go.Bar(y=ct.index, x=ct[k], name=k, orientation="h", marker_color=WARNA[k],
+                                 marker_line=dict(color="white", width=2),
+                                 hovertemplate=k + ": %{x:.0f}%<extra></extra>"))
+        style(fig, height=60 + 48 * len(ct), legend=True, hover="y unified")
+        fig.update_layout(barmode="stack", barcornerradius=0)
+        fig.update_xaxes(ticksuffix="%", range=[0, 100], showgrid=True, gridcolor=GRID)
+        fig.update_yaxes(gridcolor="rgba(0,0,0,0)", tickfont=dict(color=INK))
+        st.plotly_chart(fig, width="stretch", config=CFG)
+
+        mingguan = B.dropna(subset=["tanggal"]).assign(minggu=lambda d: d.tanggal.dt.to_period("W").dt.start_time)
+        mg = mingguan.groupby("minggu").agg(n=("label", "size"), neg=("label", lambda s: (s == "Negatif").mean() * 100))
+        mg = mg[mg.n >= 5]
+        if len(mg) >= 2:
+            section("Apakah nada negatif meningkat?", "Persentase judul negatif per minggu (minggu dengan minimal 5 judul).")
+            fig = go.Figure(go.Scatter(x=mg.index, y=mg.neg, mode="lines+markers", customdata=mg.n,
+                                       line=dict(color=NEG, width=2), marker=dict(size=7),
+                                       hovertemplate="Minggu %{x|%d/%m/%Y}: %{y:.0f}% negatif (%{customdata} judul)<extra></extra>"))
+            style(fig, height=280, ytitle="% negatif", legend=False, hover="closest")
+            fig.update_yaxes(range=[0, 100], ticksuffix="%")
+            fig.update_xaxes(tickformat="%d/%m")
+            st.plotly_chart(fig, width="stretch", config=CFG)
+
+        section("Daftar judul berita", "Saring per topik dan label. Klik tautan untuk membaca berita aslinya.")
+        f1, f2 = st.columns(2)
+        tp = f1.selectbox("Topik", ["Semua"] + sorted(B.topik.unique().tolist()))
+        lb = f2.selectbox("Label", ["Semua"] + sm.URUTAN)
+        v = B.copy()
+        if tp != "Semua":
+            v = v[v.topik == tp]
+        if lb != "Semua":
+            v = v[v.label == lb]
+        if v.empty:
+            kosong("Tidak ada judul untuk kombinasi saringan ini. Ubah topik atau label.")
+        else:
+            st.dataframe(v.sort_values("tanggal", ascending=False)[["tanggal", "topik", "judul", "sumber", "label", "keyakinan", "url"]],
+                         hide_index=True, width="stretch",
+                         column_config={"tanggal": st.column_config.DateColumn("Tanggal", format="DD/MM/YYYY"),
+                                        "topik": "Topik", "judul": "Judul", "sumber": "Sumber", "label": "Label",
+                                        "keyakinan": st.column_config.ProgressColumn("Keyakinan", min_value=0, max_value=1, format="%.2f"),
+                                        "url": st.column_config.LinkColumn("Tautan", display_text="buka")})
+
 # ================================================================== 6. INTELLIGENCE
 else:
     head("Economic Intelligence", J["intel"], "Peringatan dini berbasis aturan, arah tren, dan interpretasi yang dipisahkan dari fakta.")
@@ -722,8 +874,8 @@ dapat ditafsirkan sebagai hubungan kausal.
     section("Sumber data dan keterbatasan")
     st.dataframe(D["sumber"], hide_index=True, width="stretch")
     st.markdown("""<div class="note">
-<b>Belum tercakup:</b> nilai tukar rupiah dan suku bunga (BI-Rate), data teks berita (analisis sentimen),
-dataset berlabel (klasifikasi), dan ekstraksi dokumen PDF sebagaimana tercantum di INSTRUKSI_HARNESS.md.
+<b>Belum tercakup:</b> nilai tukar rupiah dan suku bunga (BI-Rate) dan ekstraksi dokumen PDF sebagaimana
+tercantum di INSTRUKSI_HARNESS.md. Analisis sentimen berita tersedia di modul Sentimen Berita (AI).
 Dashboard ini hanya menampilkan indikator yang datanya telah terkumpul dan tervalidasi.
 </div>""", unsafe_allow_html=True)
 

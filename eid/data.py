@@ -80,3 +80,14 @@ def sumber_data() -> pd.DataFrame:
 
 def validasi_inflasi() -> pd.DataFrame:
     return query("SELECT * FROM validasi_inflasi")
+
+
+def berita() -> pd.DataFrame:
+    """Judul berita + label sentimen. DataFrame kosong jika belum diambil."""
+    with sqlite3.connect(ensure_db()) as con:
+        ada = con.execute("SELECT 1 FROM sqlite_master WHERE name='berita_sentimen'").fetchone()
+        if not ada:
+            return pd.DataFrame()
+        df = pd.read_sql_query("SELECT * FROM berita_sentimen", con)
+    df["tanggal"] = pd.to_datetime(df["tanggal"], errors="coerce")
+    return df

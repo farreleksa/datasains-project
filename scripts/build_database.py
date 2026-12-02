@@ -178,6 +178,9 @@ SUMBER = [
     ("perdagangan_bulanan", "Nilai ekspor, impor, neraca perdagangan", "BPS publikasi (2021-2022) & BPS API dataexim (2023-2025)",
      "Jan 2021 - Des 2025", "Bulanan", "Juta USD",
      "2023-2025 hasil agregasi kode HS; dapat berbeda tipis dari rilis resmi karena revisi."),
+    ("berita_sentimen", "Judul berita ekonomi + label sentimen dari model AI", "Google News RSS (judul saja)",
+     "Bergantung waktu pengambilan", "Saat skrip dijalankan", "Label + probabilitas",
+     "Dibuat oleh scripts/ambil_berita.py; label adalah prediksi model, bukan anotasi manusia."),
 ]
 
 
@@ -198,6 +201,9 @@ def main() -> None:
     val = nas_des.merge(resmi, on="tahun", how="left")
     val["selisih"] = (val["inflasi_ytd_est"] - val["inflasi_tahunan"]).round(2)
 
+    berita_csv = ROOT / "data" / "berita_sentimen.csv"
+    berita = pd.read_csv(berita_csv, encoding="utf-8-sig") if berita_csv.exists() else None
+
     meta = pd.DataFrame(SUMBER, columns=["tabel", "deskripsi", "sumber", "cakupan", "frekuensi", "satuan", "catatan"])
     info = pd.DataFrame([{"kunci": "dibangun_pada", "nilai": datetime.now(timezone.utc).isoformat(timespec="seconds")}])
 
@@ -209,6 +215,8 @@ def main() -> None:
         val.to_sql("validasi_inflasi", con, index=False)
         tpt.to_sql("tpt", con, index=False)
         dag.to_sql("perdagangan_bulanan", con, index=False)
+        if berita is not None:
+            berita.to_sql("berita_sentimen", con, index=False)
         meta.to_sql("sumber_data", con, index=False)
         info.to_sql("info_build", con, index=False)
         con.executescript("""
@@ -231,6 +239,8 @@ def main() -> None:
     for nama, d in [("pdb_pertumbuhan", pdb), ("inflasi_bulanan", inf_bln), ("inflasi_nasional", inf_nas),
                     ("tpt", tpt), ("perdagangan_bulanan", dag)]:
         print(f"  {nama:22s} {len(d):6d} baris")
+    print(f"  {'berita_sentimen':22s} {len(berita) if berita is not None else 0:6d} baris"
+          + ("" if berita is not None else "  (belum ada: jalankan scripts/ambil_berita.py)"))
     print("\nValidasi inflasi (ytd Desember hasil chain vs resmi):")
     print(val.to_string(index=False))
 

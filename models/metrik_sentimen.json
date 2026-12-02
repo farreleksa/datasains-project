@@ -1,0 +1,55 @@
+{
+  "dilatih_pada": "2026-12-02T11:12:34+00:00",
+  "metode": "TF-IDF (n-gram kata 1-2 + karakter 3-5) + Linear SVM terkalibrasi",
+  "dataset": "SmSA IndoNLU (Apache-2.0)",
+  "jumlah_latih": 12260,
+  "jumlah_uji": 500,
+  "distribusi_latih": {
+    "Positif": 7151,
+    "Negatif": 3830,
+    "Netral": 1279
+  },
+  "akurasi": 0.796,
+  "f1_makro": 0.7473,
+  "per_kelas": {
+    "Positif": {
+      "precision": 0.8817,
+      "recall": 0.7885,
+      "f1-score": 0.8325
+    },
+    "Netral": {
+      "precision": 0.7593,
+      "recall": 0.4659,
+      "f1-score": 0.5775
+    },
+    "Negatif": {
+      "precision": 0.7423,
+      "recall": 0.9461,
+      "f1-score": 0.8319
+    }
+  },
+  "confusion_matrix": {
+    "label": [
+      "Positif",
+      "Netral",
+      "Negatif"
+    ],
+    "nilai": [
+      [
+        164,
+        10,
+        34
+      ],
+      [
+        14,
+        41,
+        33
+      ],
+      [
+        8,
+        3,
+        193
+      ]
+    ]
+  }
+}
