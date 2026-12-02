@@ -1,11 +1,11 @@
-pandas
-numpy
+pandas>=2.0
+numpy>=1.24
 requests
 python-dotenv
 openpyxl
 matplotlib
-plotly
-streamlit
+plotly>=5.20
+streamlit>=1.40
 scikit-learn
 pdfplumber
 beautifulsoup4

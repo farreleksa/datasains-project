@@ -1,0 +1,55 @@
+# Harness CI pipeline - Indonesia Economic Intelligence Dashboard
+# Impor ke Harness: Pipelines > Import From Git > pilih file ini.
+# Ganti <PROJECT>, <ORG>, dan <GITHUB_CONNECTOR> sesuai akun Harness Anda.
+pipeline:
+  name: economic-intelligence-ci
+  identifier: economic_intelligence_ci
+  projectIdentifier: <PROJECT>
+  orgIdentifier: <ORG>
+  properties:
+    ci:
+      codebase:
+        connectorRef: <GITHUB_CONNECTOR>
+        repoName: datasains-project
+        build: <+input>
+  stages:
+    - stage:
+        name: Build dan Uji
+        identifier: build_uji
+        type: CI
+        spec:
+          cloneCodebase: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: Install dependensi
+                  identifier: install
+                  spec:
+                    shell: Bash
+                    command: pip install -r requirements.txt pytest
+              - step:
+                  type: Run
+                  name: Bangun database SQLite
+                  identifier: build_db
+                  spec:
+                    shell: Bash
+                    command: python scripts/build_database.py
+              - step:
+                  type: Run
+                  name: Uji data dan analisis
+                  identifier: pytest
+                  spec:
+                    shell: Bash
+                    command: pytest -q --junitxml=reports/junit.xml
+                    reports:
+                      type: JUnit
+                      spec:
+                        paths:
+                          - reports/junit.xml

@@ -84,26 +84,57 @@ perhatian berdasarkan bukti dari berbagai sumber data.
 
 ### 8. STRUKTUR PROYEK
 
-Repository ini akan dikembangkan dengan struktur:
-
-- data/
-- scripts/
-- notebooks/
-- dashboard/
-- outputs/
-- docs/
+```
+data_raw_pdb/, data_raw_*.json   Data mentah dari BPS Web API (tidak diubah)
+data_processed/                  Data hasil pembersihan per indikator (CSV)
+data/economic_intelligence.db    Database SQLite terintegrasi (hasil build)
+scripts/build_database.py        Membangun database dari data_processed + data mentah inflasi
+eid/data.py                      Lapisan akses data (query SQLite)
+eid/analytics.py                 KPI, tren, dan peringatan dini berbasis aturan
+dashboard/app.py, charts.py      Dashboard Streamlit (6 modul)
+tests/                           Uji integritas data & logika analisis (pytest)
+.github/workflows/ci.yml         Pipeline CI GitHub Actions
+.harness/pipeline.yaml           Pipeline CI Harness
+*.py di root                     Skrip pengumpulan & pembersihan data (tahap sebelumnya)
+```
 
 ### 9. SUMBER DATA
 
-Seluruh data akan diperoleh dari sumber yang dapat
-diidentifikasi dan diverifikasi. Setiap dataset akan
-dilengkapi informasi asal data, periode, variabel,
-dan metode pengumpulan.
+| Tabel | Indikator | Sumber | Cakupan |
+|---|---|---|---|
+| pdb_pertumbuhan | Laju pertumbuhan PDB (y-on-y, q-to-q, c-to-c), 17 lapangan usaha | BPS Web API | 2021 TW I – 2025 TW IV |
+| inflasi_bulanan / inflasi_nasional | Inflasi m-to-m nasional + 90/150 kota; y-on-y & ytd (estimasi chain-linking) | BPS Web API | Jan 2021 – Des 2025 |
+| tpt | Tingkat Pengangguran Terbuka nasional & 38 provinsi | BPS Web API | Feb 2021 – Agu 2025 |
+| perdagangan_bulanan | Ekspor (FOB), impor (CIF), neraca | Publikasi BPS (2021–2022), BPS API dataexim (2023–2025) | Jan 2021 – Des 2025 |
 
-### 10. STATUS PROYEK
+Catatan metodologi:
+- Inflasi y-on-y dihitung dari m-to-m: (∏(1 + m/100) − 1) × 100. Hasil Desember cocok dengan angka tahunan resmi 2021–2023 (selisih ≤ 0,02 pp); lihat tabel `validasi_inflasi`.
+- Baris "Tahunan" untuk q-to-q dan y-on-y pada data PDB dihapus karena hanya menduplikasi angka c-to-c.
+- Ekspor-impor 2023–2025 adalah agregasi kode HS 2 digit dari API, dapat berbeda tipis dari rilis resmi.
 
-Tahap awal: perencanaan dan persiapan repository.
+### 10. MENJALANKAN PROYEK
 
-Pengembangan selanjutnya meliputi pengumpulan empat jenis
-data, analisis menggunakan Python dan Harness, serta
-pembuatan dashboard interaktif.
+```bash
+pip install -r requirements.txt
+python scripts/build_database.py      # membangun data/economic_intelligence.db
+pytest -q                              # menguji data & analisis
+streamlit run dashboard/app.py         # membuka dashboard di http://localhost:8501
+```
+
+Publikasi: hubungkan repo ke [Streamlit Community Cloud](https://share.streamlit.io) dengan *main file* `dashboard/app.py`.
+
+### 11. MODUL DASHBOARD
+
+1. **Ringkasan Eksekutif** – KPI utama, sinyal prioritas, tren ringkas.
+2. **Pertumbuhan Ekonomi** – PDB nasional, pertumbuhan tahunan, peringkat & peta panas 17 sektor.
+3. **Stabilitas Harga** – inflasi y-on-y vs sasaran BI, m-to-m, sebaran antarkota.
+4. **Ketenagakerjaan** – TPT nasional (Feb/Agu), TPT dan perubahannya per provinsi.
+5. **Perdagangan Internasional** – ekspor, impor, neraca, pertumbuhan y-on-y, rekap tahunan.
+6. **Economic Intelligence** – peringatan dini berbasis aturan (fakta + aturan + status), arah tren, interpretasi yang dipisahkan dari fakta, sumber data.
+
+### 12. STATUS & KETERBATASAN
+
+Selesai: integrasi data statistik resmi BPS (kategori A), database SQLite, dashboard 6 modul, pengujian, pipeline CI.
+
+Belum dikerjakan (wajib menurut INSTRUKSI_HARNESS.md): nilai tukar & BI-Rate, dataset berlabel (kategori B),
+teks berita & analisis sentimen (kategori C), ekstraksi dokumen PDF (kategori D).
