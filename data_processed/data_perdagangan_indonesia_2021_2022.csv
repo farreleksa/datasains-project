@@ -1,0 +1,25 @@
+tahun,bulan,nama_bulan,nilai_ekspor_juta_usd,jenis_nilai,sumber,status_data,halaman_sumber,nilai_impor_total_juta_usd,nilai_impor_migas_juta_usd,nilai_impor_nonmigas_juta_usd,selisih_ekspor_impor_juta_usd,basis_valuasi
+2021,1,Januari,15300.2,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,13329.9,,,1970.300000000001,Ekspor FOB - Impor CIF
+2021,2,Februari,15255.4,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,13265.0,,,1990.3999999999996,Ekspor FOB - Impor CIF
+2021,3,Maret,18398.4,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,16787.5,,,1610.9000000000015,Ekspor FOB - Impor CIF
+2021,4,April,18474.1,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,16204.3,,,2269.7999999999993,Ekspor FOB - Impor CIF
+2021,5,Mei,16908.0,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,14234.8,,,2673.2000000000007,Ekspor FOB - Impor CIF
+2021,6,Juni,18547.8,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,17218.5,,,1329.2999999999993,Ekspor FOB - Impor CIF
+2021,7,Juli,19369.6,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,15263.1,,,4106.499999999998,Ekspor FOB - Impor CIF
+2021,8,Agustus,21443.2,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,16678.9,,,4764.299999999999,Ekspor FOB - Impor CIF
+2021,9,September,20618.8,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,16234.1,,,4384.699999999999,Ekspor FOB - Impor CIF
+2021,10,Oktober,22091.0,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,16293.6,,,5797.4,Ekspor FOB - Impor CIF
+2021,11,November,22845.3,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,19328.2,,,3517.0999999999985,Ekspor FOB - Impor CIF
+2021,12,Desember,22357.7,FOB,BPS LBDSE Februari 2023 Tabel 3.5,Seri historis revisi,,21352.0,,,1005.7000000000007,Ekspor FOB - Impor CIF
+2022,1,Januari,19140.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",18211.1,2229.2,15981.9,928.9000000000015,Ekspor FOB - Impor CIF
+2022,2,Februari,20490.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",16638.5,2902.3,13736.2,3851.5,Ekspor FOB - Impor CIF
+2022,3,Maret,26590.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",21962.4,3492.2,18470.2,4627.5999999999985,Ekspor FOB - Impor CIF
+2022,4,April,27320.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",19757.5,3813.9,15943.6,7562.5,Ekspor FOB - Impor CIF
+2022,5,Mei,21490.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",18609.3,3353.7,15255.6,2880.7000000000007,Ekspor FOB - Impor CIF
+2022,6,Juni,26140.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",21003.9,3673.0,17330.9,5136.0999999999985,Ekspor FOB - Impor CIF
+2022,7,Juli,25470.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",21345.0,4455.3,16889.7,4125.0,Ekspor FOB - Impor CIF
+2022,8,Agustus,27930.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",22150.6,3701.4,18449.2,5779.4000000000015,Ekspor FOB - Impor CIF
+2022,9,September,24760.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",19808.3,3426.1,16382.2,4951.700000000001,Ekspor FOB - Impor CIF
+2022,10,Oktober,24730.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",19135.4,3364.1,15771.3,5594.5999999999985,Ekspor FOB - Impor CIF
+2022,11,November,24060.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",18962.1,2804.2,16157.9,5097.9000000000015,Ekspor FOB - Impor CIF
+2022,12,Desember,23780.0,FOB,BPS Statistik Perdagangan Luar Negeri Indonesia Ekspor 2022 Jilid I,Angka dibulatkan dalam US$ miliar,"Gambar 2.1, halaman cetak 6",19863.1,3201.0,16662.1,3916.9000000000015,Ekspor FOB - Impor CIF
