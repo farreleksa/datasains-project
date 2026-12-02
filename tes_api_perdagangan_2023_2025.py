@@ -11,7 +11,7 @@ URL = "https://webapi.bps.go.id/v1/api/dataexim/"
 params = {
     "sumber": 1,
     "periode": 1,
-    "kodehs": "01;02",
+    "kodehs": "01,02",
     "jenishs": 1,
     "tahun": 2023,
     "key": API_KEY
