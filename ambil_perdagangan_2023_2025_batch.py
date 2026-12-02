@@ -279,7 +279,7 @@ print("=" * 65)
 
 print(
     df_bulanan.pivot(
-        index="tahun",
+        index=["tahun", "bulan"],
         columns="jenis_perdagangan",
         values="nilai_juta_usd"
     ).round(2)
