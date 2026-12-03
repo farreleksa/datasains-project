@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from eid import analytics as an  # noqa: E402
 from eid import data  # noqa: E402
 from eid import sentimen as sm  # noqa: E402
+from eid import lanjutan as lanjut  # noqa: E402
 import subprocess  # noqa: E402
 from charts import (AQUA, BAND, BLUE, DIVERGING, GRID, INK, INK2, NEG, ORANGE, POS,  # noqa: E402
                     ICONS, STATUS_ICON, end_label, style)
@@ -274,7 +275,7 @@ with st.sidebar:
     st.markdown('<div class="nav-label">MODUL</div>', unsafe_allow_html=True)
     halaman = st.radio("Modul", [
         "Ringkasan Eksekutif", "Pertumbuhan Ekonomi", "Stabilitas Harga",
-        "Ketenagakerjaan", "Perdagangan Internasional", "Sentimen Berita (AI)", "Economic Intelligence",
+        "Ketenagakerjaan", "Perdagangan Internasional", "Sentimen Berita (AI)", "Analisis Lanjutan", "Economic Intelligence",
     ], label_visibility="collapsed")
     st.markdown("---")
     rentang = st.slider("Rentang tahun", 2021, 2025, (2021, 2025))
@@ -823,6 +824,192 @@ elif halaman == "Sentimen Berita (AI)":
                                         "topik": "Topik", "judul": "Judul", "sumber": "Sumber", "label": "Label",
                                         "keyakinan": st.column_config.ProgressColumn("Keyakinan", min_value=0, max_value=1, format="%.2f"),
                                         "url": st.column_config.LinkColumn("Tautan", display_text="buka")})
+
+# ================================================================== 8. ANALISIS LANJUTAN
+elif halaman == "Analisis Lanjutan":
+    head("Analisis Lanjutan", "Mengapa indikator bergerak, ke mana arahnya, dan apa yang perlu diprioritaskan.",
+         "Diagnostik, prediktif, dan preskriptif. Semua angka dihitung dari database; rekomendasi merujuk dokumen resmi.")
+    tab_d, tab_p, tab_s, tab_r = st.tabs(["Diagnostik", "Prediktif", "Preskriptif", "Daftar Pustaka"])
+
+    # ---------------------------------------------------------- DIAGNOSTIK
+    with tab_d:
+        kor = data.diag_korelasi()
+        section("Indikator mana yang bergerak searah dengan pertumbuhan PDB?",
+                "Korelasi Pearson antara indikator pada triwulan t−k dan PDB y-on-y pada triwulan t (2022 sampai 2025). "
+                "Jeda 1 = indikator satu triwulan lebih dulu.")
+        pv = kor.pivot(index="indikator", columns="jeda_triwulan", values="r")
+        pp = kor.pivot(index="indikator", columns="jeda_triwulan", values="p_value")
+        teks = [[f"r = {fn(pv.iloc[i, j], 2)}<br>p = {fn(pp.iloc[i, j], 3)}" + (" ✓" if pp.iloc[i, j] < 0.05 else "")
+                 for j in range(pv.shape[1])] for i in range(pv.shape[0])]
+        fig = go.Figure(go.Heatmap(z=pv.values, x=[f"Jeda {c} triwulan" for c in pv.columns], y=pv.index,
+                                   zmin=-1, zmax=1, zmid=0, colorscale=DIVERGING, xgap=3, ygap=3, text=teks,
+                                   texttemplate="%{text}", textfont=dict(size=12),
+                                   colorbar=dict(thickness=10, outlinewidth=0, title=dict(text="r", side="right")),
+                                   hovertemplate="%{y}, %{x}<br>%{text}<extra></extra>"))
+        style(fig, height=300, legend=False, hover="closest")
+        fig.update_yaxes(gridcolor="rgba(0,0,0,0)", zeroline=False, tickfont=dict(color=INK))
+        fig.update_xaxes(side="top", tickfont=dict(color=INK))
+        st.plotly_chart(fig, width="stretch", config=CFG)
+        best = kor.loc[kor.r.abs().idxmax()]
+        n_uji = len(kor)
+        st.markdown(f'<div class="interp"><b>Temuan.</b> Keterkaitan terkuat: <b>{best.indikator}</b> dengan jeda '
+                    f'{int(best.jeda_triwulan)} triwulan (r = {fn(best.r, 2)}, p = {fn(best.p_value, 3)}, n = {int(best.n)}). '
+                    f'✓ menandai p &lt; 0,05.<br><b>Batasan.</b> Sampel hanya {int(kor.n.min())} sampai {int(kor.n.max())} triwulan dan '
+                    f'ada {n_uji} uji sekaligus; dengan koreksi Bonferroni (p &lt; {fn(0.05 / n_uji, 4)}) '
+                    f'{"keterkaitan ini tetap signifikan" if best.p_value < 0.05 / n_uji else "tidak ada yang tetap signifikan"}. '
+                    f'Korelasi menunjukkan keterkaitan, bukan sebab-akibat.</div>', unsafe_allow_html=True)
+
+        st.write("")
+        pdbq = D["pdb"].assign(tanggal=lambda d: pd.to_datetime(dict(year=d.tahun, month=d.triwulan * 3 - 2, day=1)))
+        dgq = D["dag"].set_index("tanggal")
+        nama_kol = {"Ekspor y-on-y (%)": "ekspor_juta_usd", "Impor y-on-y (%)": "impor_juta_usd"}
+        if best.indikator in nama_kol:
+            xq = dgq[nama_kol[best.indikator]].resample("QS").sum().pct_change(4) * 100
+        else:
+            xq = D["inf"].set_index("tanggal").inflasi_yoy_est.resample("QS").mean()
+        dd = pd.concat([xq.shift(int(best.jeda_triwulan)).rename("x"), pdbq.set_index("tanggal")["y-on-y"].rename("y")],
+                       axis=1).dropna()
+        section(f"Sebaran: {best.indikator} (jeda {int(best.jeda_triwulan)}) terhadap PDB y-on-y",
+                "Setiap titik = satu triwulan. Garis = regresi linear sederhana.")
+        k_, c_ = np.polyfit(dd.x, dd.y, 1)
+        xs = np.linspace(dd.x.min(), dd.x.max(), 20)
+        lbl = [f"{t.year} TW{(t.month - 1) // 3 + 1}" for t in dd.index]
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=dd.x, y=dd.y, mode="markers", customdata=lbl,
+                                 marker=dict(size=10, color=BLUE, line=dict(color="white", width=2)),
+                                 hovertemplate="%{customdata}<br>x = %{x:.1f}%<br>PDB = %{y:.2f}%<extra></extra>"))
+        fig.add_trace(go.Scatter(x=xs, y=k_ * xs + c_, mode="lines", line=dict(color=INK2, width=2), hoverinfo="skip"))
+        style(fig, height=320, ytitle="PDB y-on-y (%)", legend=False, hover="closest")
+        fig.update_xaxes(title=dict(text=f"{best.indikator}, {int(best.jeda_triwulan)} triwulan sebelumnya",
+                                    font=dict(size=12, color=INK2)), showgrid=True, gridcolor=GRID)
+        st.plotly_chart(fig, width="stretch", config=CFG)
+
+        mus = data.diag_musiman()
+        section("Bulan apa tekanan harga cenderung naik?",
+                "Komponen musiman inflasi m-to-m hasil dekomposisi STL (2021 sampai 2025). Positif = di atas tren.")
+        nb = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+        fig = go.Figure(go.Bar(x=nb, y=mus.musiman, marker_color=np.where(mus.musiman >= 0, NEG, POS),
+                               customdata=np.stack([mus.mtm_rata2, mus.mtm_min, mus.mtm_maks], axis=1),
+                               hovertemplate="%{x}: musiman %{y:+.2f} pp<br>rata-rata m-to-m %{customdata[0]:.2f}% "
+                                             "(min %{customdata[1]:.2f}, maks %{customdata[2]:.2f})<extra></extra>"))
+        style(fig, height=280, ytitle="poin persen", legend=False, hover="closest")
+        fig.update_xaxes(type="category")
+        st.plotly_chart(fig, width="stretch", config=CFG)
+        tinggi = mus.sort_values("musiman", ascending=False).head(3)
+        st.markdown('<div class="interp"><b>Temuan.</b> Komponen musiman tertinggi pada '
+                    + ", ".join(f"{nb[int(r.bulan) - 1]} ({fn(r.musiman, 2, True)} pp)" for r in tinggi.itertuples())
+                    + f'. Kekuatan musiman {fn(float(mus.kekuatan_musiman.iloc[0]), 2)} (0 = tidak ada pola, 1 = sangat kuat).'
+                    '<br><b>Batasan.</b> Hari raya yang tanggalnya bergeser setiap tahun (misalnya Ramadan dan Idulfitri) '
+                    'tidak tertangkap sempurna oleh pola musiman 12 bulan.</div>', unsafe_allow_html=True)
+
+    # ---------------------------------------------------------- PREDIKTIF
+    with tab_p:
+        bt = data.pred_backtest()
+        fc = data.pred_ramalan()
+        nama_seri = {"inflasi": "Inflasi y-on-y (%)", "ekspor": "Ekspor (miliar USD)", "impor": "Impor (miliar USD)"}
+        pilih = st.segmented_control("Seri yang diramal", list(nama_seri), default="inflasi",
+                                     format_func=lambda k: nama_seri[k], key="seri_pred") or "inflasi"
+        skala = 1 if pilih == "inflasi" else 1000
+        terpilih = bt[(bt.seri == pilih) & (bt.terpilih == 1)].iloc[0]
+        section(f"Ke mana {nama_seri[pilih].split(' (')[0].lower()} bergerak 6 bulan ke depan?",
+                f"Model terpilih: {terpilih.model} (MAE terendah saat diuji pada data 2025). Area = selang prediksi 80%.")
+        if pilih == "inflasi":
+            hist = D["inf"].dropna(subset=["inflasi_yoy_est"]).set_index("tanggal").inflasi_yoy_est
+        else:
+            hist = D["dag"].set_index("tanggal")[f"{pilih}_juta_usd"] / 1000
+        hist = hist[hist.index >= "2023-01-01"]
+        r_ = fc[(fc.seri == pilih) & (fc.jenis == "ramalan")]
+        b_ = fc[(fc.seri == pilih) & (fc.jenis == "backtest") & (fc.model == terpilih.model)]
+        fig = go.Figure()
+        if pilih == "inflasi":
+            for th, (t, tol) in list(an.TARGET_INFLASI.items()) + [(2026, (2.5, 1.0))]:
+                if th >= 2023:
+                    fig.add_shape(type="rect", x0=f"{th}-01-01", x1=f"{th}-12-31", y0=t - tol, y1=t + tol,
+                                  fillcolor=BAND, line_width=0, layer="below")
+        fig.add_trace(go.Scatter(x=list(r_.tanggal) + list(r_.tanggal[::-1]),
+                                 y=list(r_.atas / skala) + list(r_.bawah[::-1] / skala), fill="toself", mode="lines",
+                                 fillcolor="rgba(244,114,48,0.18)", line=dict(width=0), hoverinfo="skip", name="Selang 80%"))
+        fig.add_trace(go.Scatter(x=hist.index, y=hist, mode="lines", line=dict(color=BLUE, width=2), name="Aktual",
+                                 hovertemplate="Aktual %{x|%m/%Y}: %{y:.2f}<extra></extra>"))
+        fig.add_trace(go.Scatter(x=b_.tanggal, y=b_.ramalan / skala, mode="lines", line=dict(color=INK2, width=2, dash="dot"),
+                                 name="Uji 2025 (ramalan vs aktual)", hovertemplate="Uji %{x|%m/%Y}: %{y:.2f}<extra></extra>"))
+        fig.add_trace(go.Scatter(x=r_.tanggal, y=r_.ramalan / skala, mode="lines+markers", line=dict(color=ORANGE, width=2),
+                                 marker=dict(size=7), name="Ramalan 2026",
+                                 hovertemplate="Ramalan %{x|%m/%Y}: %{y:.2f}<extra></extra>"))
+        style(fig, height=380, ytitle=nama_seri[pilih].split("(")[1].rstrip(")"), hover="closest")
+        fig.update_xaxes(dtick="M6", tickformat="%m/%Y")
+        st.plotly_chart(fig, width="stretch", config=CFG)
+
+        cc = st.columns(3)
+        rr = r_.set_index("tanggal")
+        if pilih == "inflasi":
+            cc[0].markdown(kpi_card("Ramalan Jun 2026", fn(rr.ramalan.iloc[-1]), "%", None, "", None,
+                                    f"selang 80%: {fn(rr.bawah.iloc[-1])} sampai {fn(rr.atas.iloc[-1])}%"), unsafe_allow_html=True)
+        else:
+            cc[0].markdown(kpi_card("Total ramalan 6 bulan", fn(rr.ramalan.sum() / 1000, 1), " mia USD", None, "", None,
+                                    "Jan sampai Jun 2026"), unsafe_allow_html=True)
+        cc[1].markdown(kpi_card("Galat rata-rata (MAE) uji 2025", fn(terpilih.mae / skala, 2),
+                                "%" if pilih == "inflasi" else " mia USD", None, "", None, f"{int(terpilih.n_uji)} bulan diuji"),
+                       unsafe_allow_html=True)
+        cc[2].markdown(kpi_card("Aktual di dalam selang 80%", fn(terpilih.cakupan_pi80, 0), "%", None, "", None,
+                                "ideal sekitar 80%"), unsafe_allow_html=True)
+        st.write("")
+        section("Perbandingan model pada uji 2025", "Dilatih s.d. Desember 2024, diuji pada 12 bulan 2025. Model naif = "
+                + ("nilai bulan terakhir." if pilih == "inflasi" else "nilai bulan yang sama tahun sebelumnya."))
+        tb = bt[bt.seri == pilih][["model", "mae", "mape", "cakupan_pi80", "terpilih"]].copy()
+        tb["terpilih"] = np.where(tb.terpilih == 1, "Ya", "")
+        tb["mape"] = tb["mape"].map(lambda v: "tidak dihitung" if pd.isna(v) else fn(v, 2))
+        tb["mae"] = (tb["mae"] / skala).map(lambda v: fn(v, 3))
+        st.dataframe(tb.rename(columns={"model": "Model", "mae": "MAE", "mape": "MAPE (%)",
+                                        "cakupan_pi80": "Cakupan selang 80% (%)", "terpilih": "Terpilih"}),
+                     hide_index=True, width="stretch")
+        naif = bt[(bt.seri == pilih) & (bt.model == "Naif")].iloc[0]
+        st.markdown('<div class="interp"><b>Cara membaca.</b> '
+                    + ("Model statistik (ETS/SARIMA) <b>tidak</b> lebih akurat daripada model naif pada data uji, jadi "
+                       "model naif dipakai. Artinya pola historis 2021 sampai 2024 belum cukup untuk memprediksi "
+                       "lebih baik daripada asumsi \"sama seperti periode acuan\"." if terpilih.model == "Naif" else
+                       f"Model {terpilih.model} mengurangi galat {fn((1 - terpilih.mae / naif.mae) * 100, 0)}% dibanding "
+                       "model naif pada data uji.")
+                    + "<br><b>Batasan.</b> Hanya 48 sampai 60 titik bulanan; ramalan tidak memperhitungkan kebijakan atau "
+                      "guncangan baru. PDB (20 triwulan) dan TPT (10 titik) terlalu pendek untuk diramal dengan layak. "
+                      "Data aktual 2026 sudah dirilis BPS sehingga ramalan ini dapat diuji ulang setelah data diperbarui.</div>",
+                    unsafe_allow_html=True)
+
+    # ---------------------------------------------------------- PRESKRIPTIF
+    with tab_s:
+        rk = lanjut.rekomendasi(data.pred_ramalan(), D["dag"], D["tpt"], D["berita"] if len(D["berita"]) else None)
+        nomor = {k: i + 1 for i, k in enumerate(lanjut.REFERENSI)}
+        section("Aspek mana yang perlu diprioritaskan, dan apa pilihannya?",
+                "Prioritas diurutkan dari status terberat. Status dihitung dari ramalan dan data terbaru; pilihan tindakan "
+                "diambil dari dokumen resmi (nomor rujukan di tab Daftar Pustaka).")
+        for r in rk.itertuples():
+            ruj = ", ".join(f'<a href="{lanjut.REFERENSI[k][1]}" target="_blank" rel="noopener">[{nomor[k]}]</a>'
+                            for k in r.rujukan.split(";"))
+            st.markdown(f'<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:12px;align-items:center;'
+                        f'flex-wrap:wrap"><span class="kpi-value" style="margin:0;font-size:1.6rem">#{r.prioritas}</span>'
+                        f'<span class="kpi-label" style="font-size:1.05rem">{r.aspek}</span>{chip(r.status)}</div>'
+                        f'<div class="alert-fakta" style="margin-top:10px"><b>Dasar data:</b> {r.fakta}</div>'
+                        f'<div class="alert-fakta" style="margin-top:6px"><b>Pilihan tindakan:</b> {r.opsi}</div>'
+                        f'<div class="alert-rule">Pelaku utama: {r.pelaku} · Rujukan: {ruj}</div></div>',
+                        unsafe_allow_html=True)
+        st.markdown('<div class="note">Rekomendasi adalah pilihan tindakan yang tercantum dalam dokumen kebijakan, dipicu '
+                    'oleh aturan berbasis data. Ini bukan nasihat kebijakan resmi dan perlu ditelaah lebih lanjut.</div>',
+                    unsafe_allow_html=True)
+
+    # ---------------------------------------------------------- PUSTAKA
+    with tab_r:
+        section("Daftar pustaka", "Rujukan rekomendasi (diakses 3 Desember 2026) dan sumber data.")
+        items = [f'<li style="margin-bottom:8px">{t} <a href="{u}" target="_blank" rel="noopener">{u}</a></li>'
+                 for t, u in lanjut.REFERENSI.values()]
+        items += [
+            '<li style="margin-bottom:8px">Badan Pusat Statistik. (2026). Web API BPS: PDB menurut lapangan usaha, '
+            'inflasi, TPT, ekspor-impor. <a href="https://webapi.bps.go.id" target="_blank" rel="noopener">https://webapi.bps.go.id</a></li>',
+            '<li style="margin-bottom:8px">Wilie, B., dkk. (2020). IndoNLU: Benchmark and Resources for Evaluating Indonesian '
+            'Natural Language Understanding. AACL-IJCNLP 2020. <a href="https://github.com/IndoNLP/indonlu" target="_blank" '
+            'rel="noopener">https://github.com/IndoNLP/indonlu</a></li>',
+        ]
+        st.markdown('<div class="card"><ol style="margin:0;padding-left:1.2rem">' + "".join(items) + "</ol></div>",
+                    unsafe_allow_html=True)
 
 # ================================================================== 6. INTELLIGENCE
 else:

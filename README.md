@@ -153,6 +153,18 @@ python scripts/evaluasi_domain.py --buat-sampel 100   # templat label manual unt
 python scripts/evaluasi_domain.py               # menghitung akurasi pada berita ekonomi
 ```
 
+### 10b. EMPAT LEVEL ANALISIS
+
+| Level | Pertanyaan | Isi di dashboard | Metode |
+|---|---|---|---|
+| Deskriptif | Apa yang terjadi? | Modul Ringkasan, Pertumbuhan, Stabilitas Harga, Ketenagakerjaan, Perdagangan | Statistik ringkas, tren, perbandingan antarwilayah dan antarsektor |
+| Diagnostik | Mengapa terjadi? | Analisis Lanjutan → Diagnostik | Korelasi Pearson berjeda (indikator t−k vs PDB t) dengan p-value dan koreksi Bonferroni; dekomposisi STL musiman inflasi |
+| Prediktif | Apa yang akan terjadi? | Analisis Lanjutan → Prediktif; model sentimen AI | Peramalan 6 bulan (naif, ETS, SARIMA) dipilih lewat backtest 2025 (MAE, MAPE, cakupan selang 80%); klasifikasi sentimen |
+| Preskriptif | Apa yang sebaiknya dilakukan? | Analisis Lanjutan → Preskriptif | Aturan status dari hasil ramalan dan data terbaru, diurutkan menjadi prioritas, dengan pilihan tindakan dari dokumen resmi |
+
+Batasan: korelasi bukan sebab-akibat; data bulanan hanya 48 sampai 60 titik; PDB dan TPT tidak diramal karena
+seri terlalu pendek; rekomendasi adalah pilihan tindakan dari dokumen kebijakan, bukan nasihat kebijakan resmi.
+
 ### 11. MODUL DASHBOARD
 
 1. **Ringkasan Eksekutif** – KPI utama, sinyal prioritas, tren ringkas.
@@ -161,12 +173,26 @@ python scripts/evaluasi_domain.py               # menghitung akurasi pada berita
 4. **Ketenagakerjaan** – TPT nasional (Feb/Agu), TPT dan perubahannya per provinsi.
 5. **Perdagangan Internasional** – ekspor, impor, neraca, pertumbuhan y-on-y, rekap tahunan.
 6. **Sentimen Berita (AI)** – uji model langsung, metrik & confusion matrix, nada berita per topik dan per minggu.
-7. **Economic Intelligence** – peringatan dini berbasis aturan (fakta + aturan + status), arah tren, interpretasi yang dipisahkan dari fakta, sumber data.
+7. **Analisis Lanjutan** – diagnostik, prediktif, preskriptif, dan daftar pustaka.
+8. **Economic Intelligence** – peringatan dini berbasis aturan (fakta + aturan + status), arah tren, interpretasi yang dipisahkan dari fakta, sumber data.
 
 ### 12. STATUS & KETERBATASAN
 
-Selesai: integrasi data statistik resmi BPS (kategori A), database SQLite, dashboard 7 modul, pengujian, pipeline CI.
+Selesai: integrasi data statistik resmi BPS (kategori A), database SQLite, dashboard 8 modul, pengujian, pipeline CI.
 
 Fitur AI: model sentimen (kategori B: dataset berlabel SmSA; kategori C: judul berita via RSS).
 
 Belum dikerjakan (wajib menurut docs/INSTRUKSI_HARNESS.md): nilai tukar & BI-Rate, ekstraksi dokumen PDF (kategori D).
+
+### 13. DAFTAR PUSTAKA
+
+1. Kementerian Keuangan RI. (2024). Peraturan Menteri Keuangan Nomor 31 Tahun 2024 tentang Sasaran Inflasi Tahun 2025, Tahun 2026, dan Tahun 2027. https://jdih.kemenkeu.go.id/download/c9faf001-9da5-472a-a10c-a7f991c3d7a6/31%20Tahun%202024.pdf
+2. Bank Indonesia. (2026). Inflasi IHK Oktober 2026 Tetap Terjaga. https://www.bi.go.id/id/iru/highlight-news/Pages/Inflasi-IHK-Oktober-2026-Tetap-Terjaga.aspx
+3. Bank Indonesia. (2026). Siaran Pers: Gerakan Pengendalian Inflasi dan Pangan Sejahtera (GPIPS) dengan strategi 4K. https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_2810526.aspx
+4. Bank Indonesia. (2026). Inflasi IHK 2025 Terjaga Dalam Sasaran (Siaran Pers No.28/3/DKom). https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_280326.aspx
+5. Infobanknews. (2026, 8 Juli). Kemendag Siapkan 3 Strategi Dongkrak Ekspor di Tengah Ketidakpastian Global. https://infobanknews.com/kemendag-siapkan-3-strategi-dongkrak-ekspor-di-tengah-ketidakpastian-global
+6. Pusat Analisis Keparlemenan DPR RI. (2025). Info Singkat Vol. XVII No. 11: Strategi Peningkatan Ekspor Indonesia di Tengah Perang Tarif. https://berkas.dpr.go.id/pusaka/files/info_singkat/Info%20Singkat-XVII-11-I-P3DI-Juni-2025-224.pdf
+7. Kementerian Koordinator Bidang Perekonomian RI. (2026, 27 Februari). Link and Match Pengembangan Kompetensi SDM Muda Nasional dengan Kebutuhan Dunia Usaha dan Industri. https://www.ekon.go.id/publikasi/detail/6833/link-and-match-pengembangan-kompetensi-sdm-muda-nasional-dengan-kebutuhan-dunia-usaha-dan-industri
+8. Infobanknews. (2026). Kemnaker Bidik Penempatan Kerja hingga 2 Juta Orang, Begini Strateginya. https://infobanknews.com/kemnaker-bidik-penempatan-kerja-hingga-2-juta-orang-begini-strateginya
+9. Badan Pusat Statistik. (2026). Web API BPS. https://webapi.bps.go.id
+10. Wilie, B., dkk. (2020). IndoNLU: Benchmark and Resources for Evaluating Indonesian Natural Language Understanding. AACL-IJCNLP 2020. https://github.com/IndoNLP/indonlu

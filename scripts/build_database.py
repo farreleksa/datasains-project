@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -235,12 +236,19 @@ def main() -> None:
                 FROM perdagangan_bulanan GROUP BY tahun;
         """)
 
+    # Analisis lanjutan (diagnostik & prediktif) dihitung dari tabel yang baru dibuat
+    sys.path.insert(0, str(ROOT))
+    from eid import data as eid_data, lanjutan
+    with sqlite3.connect(DB_PATH) as con:
+        info_lanjut = lanjutan.bangun(con, eid_data.pdb_nasional(), eid_data.inflasi_nasional(), eid_data.perdagangan())
+
     print(f"Database dibuat: {DB_PATH.relative_to(ROOT)}")
     for nama, d in [("pdb_pertumbuhan", pdb), ("inflasi_bulanan", inf_bln), ("inflasi_nasional", inf_nas),
                     ("tpt", tpt), ("perdagangan_bulanan", dag)]:
         print(f"  {nama:22s} {len(d):6d} baris")
     print(f"  {'berita_sentimen':22s} {len(berita) if berita is not None else 0:6d} baris"
           + ("" if berita is not None else "  (belum ada: jalankan scripts/ambil_berita.py)"))
+    print(f"  analisis lanjutan        {info_lanjut}")
     print("\nValidasi inflasi (ytd Desember hasil chain vs resmi):")
     print(val.to_string(index=False))
 

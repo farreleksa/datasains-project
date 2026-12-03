@@ -91,3 +91,21 @@ def berita() -> pd.DataFrame:
         df = pd.read_sql_query("SELECT * FROM berita_sentimen", con)
     df["tanggal"] = pd.to_datetime(df["tanggal"], errors="coerce")
     return df
+
+
+def diag_korelasi() -> pd.DataFrame:
+    return query("SELECT * FROM diag_korelasi")
+
+
+def diag_musiman() -> pd.DataFrame:
+    return query("SELECT * FROM diag_musiman ORDER BY bulan")
+
+
+def pred_backtest() -> pd.DataFrame:
+    return query("SELECT * FROM pred_backtest")
+
+
+def pred_ramalan() -> pd.DataFrame:
+    df = query("SELECT * FROM pred_ramalan")
+    df["tanggal"] = pd.to_datetime(df["tanggal"])
+    return df

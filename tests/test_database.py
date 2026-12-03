@@ -88,3 +88,25 @@ def test_format_angka_indonesia():
     from eid.analytics import fn
     assert fn(1234.5, 1) == "1.234,5"
     assert fn(0.35, 2, plus=True) == "+0,35"
+
+
+def test_analisis_lanjutan_tersimpan_dan_konsisten():
+    kor = q("SELECT * FROM diag_korelasi")
+    assert len(kor) == 9 and kor.r.between(-1, 1).all() and kor.p_value.between(0, 1).all()
+    mus = q("SELECT * FROM diag_musiman")
+    assert len(mus) == 12
+    bt = q("SELECT * FROM pred_backtest")
+    assert set(bt.seri) == {"inflasi", "ekspor", "impor"}
+    assert (bt.groupby("seri").terpilih.sum() == 1).all()
+    fc = q("SELECT * FROM pred_ramalan WHERE jenis = 'ramalan'")
+    assert (fc.groupby("seri").size() == 6).all()
+    assert (fc.bawah <= fc.ramalan).all() and (fc.ramalan <= fc.atas).all()
+
+
+def test_rekomendasi_berurutan_dan_bersumber():
+    from eid import data, lanjutan
+    rk = lanjutan.rekomendasi(data.pred_ramalan(), data.perdagangan(), data.tpt(), None)
+    assert list(rk.prioritas) == list(range(1, len(rk) + 1))
+    assert rk.skor.is_monotonic_decreasing
+    for ruj in rk.rujukan:
+        assert all(k in lanjutan.REFERENSI for k in ruj.split(";"))
