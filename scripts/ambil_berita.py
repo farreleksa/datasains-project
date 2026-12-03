@@ -7,8 +7,8 @@ Jalankan dari folder utama repo (butuh internet):
     python scripts/ambil_berita.py --hari 90    # rentang lebih panjang
 
 Keluaran:
-- data_raw_berita/rss_<tanggal>.csv   data mentah (tidak diunggah ke GitHub)
-- data/berita_sentimen.csv            judul + label + probabilitas (dibaca build_database.py)
+- data/raw/berita/rss_<tanggal>.csv     data mentah (tidak diunggah ke GitHub)
+- data/processed/berita_sentimen.csv  judul + label + probabilitas (dibaca build_database.py)
 Yang disimpan hanya judul, sumber, tanggal, dan tautan; isi artikel tidak diambil.
 """
 
@@ -88,17 +88,16 @@ def main() -> None:
 
     df = pd.DataFrame(semua).drop_duplicates(subset=["judul"]).reset_index(drop=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M")
-    raw_dir = ROOT / "data_raw_berita"
-    raw_dir.mkdir(exist_ok=True)
+    raw_dir = ROOT / "data" / "raw" / "berita"
+    raw_dir.mkdir(parents=True, exist_ok=True)
     df.to_csv(raw_dir / f"rss_{stamp}.csv", index=False, encoding="utf-8-sig")
 
     hasil = pd.DataFrame(sentimen.prediksi(df.judul.tolist()))
     out = pd.concat([df, hasil], axis=1)
     out["diambil_pada"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    (ROOT / "data").mkdir(exist_ok=True)
-    out.to_csv(ROOT / "data" / "berita_sentimen.csv", index=False, encoding="utf-8-sig")
+    out.to_csv(ROOT / "data" / "processed" / "berita_sentimen.csv", index=False, encoding="utf-8-sig")
 
-    print(f"\n{len(out)} judul unik diberi label sentimen -> data/berita_sentimen.csv")
+    print(f"\n{len(out)} judul unik diberi label sentimen -> data/processed/berita_sentimen.csv")
     print(out.label.value_counts().to_string())
     print("\nLanjutkan dengan: python scripts/build_database.py")
 

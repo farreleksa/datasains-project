@@ -1,4 +1,4 @@
-# PROJECCT INDONESIA ECONOMIC INTELLIGENCE DASHBOARD
+# PROJECT INDONESIA ECONOMIC INTELLIGENCE DASHBOARD
 1. Farrel Eksa Althof Syauqi (12010223140014)
 2. Nayla Raihanda Bimanthoro (12010223140005)
 3. Alcia Sandra Elgina Lumban Batu (12010223140004)
@@ -85,21 +85,29 @@ perhatian berdasarkan bukti dari berbagai sumber data.
 ### 8. STRUKTUR PROYEK
 
 ```
-data_raw_pdb/, data_raw_*.json   Data mentah dari BPS Web API (tidak diubah)
-data_processed/                  Data hasil pembersihan per indikator (CSV)
-data/economic_intelligence.db    Database SQLite terintegrasi (hasil build)
-scripts/build_database.py        Membangun database dari data_processed + data mentah inflasi
-eid/data.py                      Lapisan akses data (query SQLite)
-eid/analytics.py                 KPI, tren, dan peringatan dini berbasis aturan
-eid/sentimen.py                  Model AI sentimen (muat model, prediksi, metrik)
-models/                          Model terlatih + metrik evaluasi
-dashboard/app.py, charts.py      Dashboard Streamlit (6 modul)
-tests/                           Uji integritas data & logika analisis (pytest)
-.github/workflows/ci.yml         Pipeline CI GitHub Actions
-.harness/pipeline.yaml           Pipeline CI Harness
-docs/design.md                   Token tema (warna, tipografi, komponen) yang dipakai dashboard
-*.py di root                     Skrip pengumpulan & pembersihan data (tahap sebelumnya)
+README.md
+requirements.txt                 Dependensi Python
+.streamlit/config.toml           Tema dan pengaturan Streamlit
+
+dashboard/                       WEBSITE: aplikasi Streamlit (app.py) dan gaya grafik (charts.py)
+eid/                             Logika website: akses data, analisis & peringatan, model AI sentimen
+models/                          Model AI terlatih + metrik evaluasi
+scripts/                         Membangun database, melatih model, mengambil berita, evaluasi model
+
+data/
+├── economic_intelligence.db     Database SQLite yang dibaca website (hasil scripts/build_database.py)
+├── raw/                         Data mentah dari BPS Web API (tidak diubah) + daftar kode & variabel
+├── processed/                   Data hasil pembersihan per indikator + berita berlabel sentimen
+├── skrip_pengumpulan/           Arsip skrip pengambilan & pembersihan data tahap awal
+├── data_catalog.csv             Katalog dataset
+└── README*.md                   Dokumentasi data
+
+docs/                            INSTRUKSI_HARNESS.md (instruksi AI agent), design.md, screenshot
+tests/, .github/, .harness/      Pengujian otomatis dan pipeline CI
 ```
+
+Catatan: skrip di `data/skrip_pengumpulan/` adalah arsip. Skrip tersebut ditulis saat semua file masih
+berada di folder utama, jadi jalur file di dalamnya perlu disesuaikan bila ingin dijalankan ulang.
 
 ### 9. SUMBER DATA
 
@@ -157,8 +165,8 @@ python scripts/evaluasi_domain.py               # menghitung akurasi pada berita
 
 ### 12. STATUS & KETERBATASAN
 
-Selesai: integrasi data statistik resmi BPS (kategori A), database SQLite, dashboard 6 modul, pengujian, pipeline CI.
+Selesai: integrasi data statistik resmi BPS (kategori A), database SQLite, dashboard 7 modul, pengujian, pipeline CI.
 
 Fitur AI: model sentimen (kategori B: dataset berlabel SmSA; kategori C: judul berita via RSS).
 
-Belum dikerjakan (wajib menurut INSTRUKSI_HARNESS.md): nilai tukar & BI-Rate, ekstraksi dokumen PDF (kategori D).
+Belum dikerjakan (wajib menurut docs/INSTRUKSI_HARNESS.md): nilai tukar & BI-Rate, ekstraksi dokumen PDF (kategori D).

@@ -2,11 +2,11 @@
 Membangun database terintegrasi `data/economic_intelligence.db`.
 
 Sumber (tidak dimodifikasi):
-- data_processed/data_pdb_clean.csv                      -> pdb_pertumbuhan
-- data_raw_inflasi_2021_2025.json (diparse ulang)        -> inflasi_bulanan, inflasi_nasional, inflasi_tahunan_resmi
-- data_processed/data_tpt.csv                            -> tpt
-- data_processed/data_perdagangan_indonesia_2021_2022_final.csv
-  + data_processed/data_perdagangan_api_2023_2025.csv    -> perdagangan_bulanan
+- data/processed/data_pdb_clean.csv                      -> pdb_pertumbuhan
+- data/raw/data_raw_inflasi_2021_2025.json (diparse ulang)      -> inflasi_bulanan, inflasi_nasional, inflasi_tahunan_resmi
+- data/processed/data_tpt.csv                            -> tpt
+- data/processed/data_perdagangan_indonesia_2021_2022_final.csv
+  + data/processed/data_perdagangan_api_2023_2025.csv    -> perdagangan_bulanan
 
 Jalankan dari root repo:  python scripts/build_database.py
 """
@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-PROC = ROOT / "data_processed"
+PROC = ROOT / "data" / "processed"
 DB_PATH = ROOT / "data" / "economic_intelligence.db"
 
 BULAN = [
@@ -61,7 +61,7 @@ def build_pdb() -> pd.DataFrame:
 # ---------------------------------------------------------------- Inflasi
 def parse_inflasi_raw() -> pd.DataFrame:
     """Parse ulang JSON mentah BPS (logika sama dengan olah_data_inflasi.py)."""
-    raw = json.loads((ROOT / "data_raw_inflasi_2021_2025.json").read_text(encoding="utf-8"))
+    raw = json.loads((ROOT / "data" / "raw" / "data_raw_inflasi_2021_2025.json").read_text(encoding="utf-8"))
     rows = []
     for tahun, isi in raw.items():
         var = isi["var"][0]
@@ -201,7 +201,7 @@ def main() -> None:
     val = nas_des.merge(resmi, on="tahun", how="left")
     val["selisih"] = (val["inflasi_ytd_est"] - val["inflasi_tahunan"]).round(2)
 
-    berita_csv = ROOT / "data" / "berita_sentimen.csv"
+    berita_csv = PROC / "berita_sentimen.csv"
     berita = pd.read_csv(berita_csv, encoding="utf-8-sig") if berita_csv.exists() else None
 
     meta = pd.DataFrame(SUMBER, columns=["tabel", "deskripsi", "sumber", "cakupan", "frekuensi", "satuan", "catatan"])

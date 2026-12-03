@@ -3,7 +3,7 @@ Melatih model AI sentimen dan menyimpan model + metrik evaluasi.
 
 Jalankan dari folder utama repo:  python scripts/latih_model_sentimen.py
 Butuh internet sekali untuk mengunduh dataset SmSA (IndoNLU) dari GitHub; hasil unduhan disimpan
-di data_raw_sentimen/ sehingga pelatihan berikutnya bisa offline.
+di data/raw/sentimen/ sehingga pelatihan berikutnya bisa offline.
 """
 
 from __future__ import annotations
@@ -28,11 +28,11 @@ sys.path.insert(0, str(ROOT))
 from eid.sentimen import LABEL_ID, METRIK_PATH, MODEL_DIR, MODEL_PATH, bersihkan  # noqa: E402
 
 URL = "https://raw.githubusercontent.com/IndoNLP/indonlu/master/dataset/smsa_doc-sentiment-prosa/{}_preprocess.tsv"
-RAW = ROOT / "data_raw_sentimen"
+RAW = ROOT / "data" / "raw" / "sentimen"
 
 
 def unduh(bagian: str) -> pd.DataFrame:
-    RAW.mkdir(exist_ok=True)
+    RAW.mkdir(parents=True, exist_ok=True)
     f = RAW / f"smsa_{bagian}.tsv"
     if not f.exists():
         r = requests.get(URL.format(bagian), timeout=60)

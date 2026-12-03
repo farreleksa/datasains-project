@@ -3,7 +3,7 @@ Validasi model pada domain berita ekonomi dengan label manual dari tim.
 
 Langkah:
 1. python scripts/evaluasi_domain.py --buat-sampel 100
-   -> membuat data/label_manual_berita.csv berisi 100 judul acak, kolom label_manual masih kosong.
+   -> membuat data/processed/label_manual_berita.csv berisi 100 judul acak, kolom label_manual masih kosong.
 2. Isi kolom label_manual dengan Positif / Netral / Negatif (minimal dua anggota tim, lalu sepakati).
    Pedoman: Positif = nada optimis atau kabar baik; Negatif = nada kritis, masalah, atau penurunan
    yang merugikan; Netral = informatif tanpa kecenderungan.
@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from eid.sentimen import DOMAIN_PATH, URUTAN, prediksi  # noqa: E402
 
-BERITA = ROOT / "data" / "berita_sentimen.csv"
-LABEL = ROOT / "data" / "label_manual_berita.csv"
+BERITA = ROOT / "data" / "processed" / "berita_sentimen.csv"
+LABEL = ROOT / "data" / "processed" / "label_manual_berita.csv"
 
 
 def main() -> None:
@@ -37,7 +37,7 @@ def main() -> None:
 
     if args.buat_sampel:
         if not BERITA.exists():
-            sys.exit("data/berita_sentimen.csv belum ada. Jalankan dulu scripts/ambil_berita.py")
+            sys.exit("data/processed/berita_sentimen.csv belum ada. Jalankan dulu scripts/ambil_berita.py")
         if LABEL.exists():
             sys.exit(f"{LABEL.name} sudah ada; hapus atau ganti namanya dulu agar label yang sudah diisi tidak tertimpa.")
         b = pd.read_csv(BERITA, encoding="utf-8-sig")
